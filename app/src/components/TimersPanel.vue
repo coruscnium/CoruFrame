@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import ArtImage from "./ArtImage.vue";
 import Icon from "./Icon.vue";
 import TierMark from "./TierMark.vue";
 import type { IconName } from "../lib/icons";
@@ -24,6 +25,7 @@ interface CycleCard {
 }
 
 interface FissureRow {
+  key: string;
   tier: string;
   mission: string;
   remaining: string;
@@ -275,15 +277,20 @@ const fissureRows = computed<FissureRow[]>(() => {
           const end = Date.parse(fissure.expiry);
           return stale.value || Number.isNaN(end) || end > now.value * 1000;
         })
-        .map((fissure) => ({
-          tier: fissure.tier,
-          mission: `${fissure.mission_type} · ${fissure.node}`,
-          remaining: formatDuration(secondsLeft(fissure.expiry), false),
-          steel: fissure.is_hard,
-          storm: fissure.is_storm,
-        }))
+        .map((fissure) => {
+          const mission = `${fissure.mission_type} · ${fissure.node}`;
+          return {
+            key: `${mission}|${fissure.expiry}`,
+            tier: fissure.tier,
+            mission,
+            remaining: formatDuration(secondsLeft(fissure.expiry), false),
+            steel: fissure.is_hard,
+            storm: fissure.is_storm,
+          };
+        })
     : mockFissures.map((fissure) => ({
         ...fissure,
+        key: fissure.mission,
         steel: false,
         storm: false,
       }));
@@ -405,7 +412,7 @@ onUnmounted(() => {
       </button>
     </div>
     <div class="fissure-list">
-      <div v-for="fissure in fissureRows" :key="`${fissure.tier}-${fissure.mission}-${fissure.steel}-${fissure.storm}`" class="fissure-row">
+      <div v-for="fissure in fissureRows" :key="fissure.key" class="fissure-row">
         <TierMark :tier="fissure.tier" />
         <div class="fissure-body">
           <span class="fissure-mission">{{ fissure.mission }}</span>
@@ -439,7 +446,9 @@ onUnmounted(() => {
       <div class="circuit-row">
         <div v-for="name in circuit.normal" :key="name" class="circuit-card">
           <span class="circuit-emblem">
-            <img :src="circuitImage(name)" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" />
+            <ArtImage :src="circuitImage(name)">
+              <Icon name="warframe" :size="20" />
+            </ArtImage>
           </span>
           <span class="circuit-name">{{ name }}</span>
         </div>
@@ -453,7 +462,9 @@ onUnmounted(() => {
       <div class="circuit-row">
         <div v-for="name in circuit.hard" :key="name" class="circuit-card steel">
           <span class="circuit-emblem">
-            <img :src="circuitImage(name)" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" />
+            <ArtImage :src="circuitImage(name)">
+              <Icon name="primary" :size="20" />
+            </ArtImage>
           </span>
           <span class="circuit-name">{{ name }}</span>
         </div>

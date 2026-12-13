@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import ArtImage from "./ArtImage.vue";
 import { relicImage } from "../lib/equipment";
 
 const props = defineProps<{ tier: string; refinement?: string | null }>();
@@ -20,15 +21,8 @@ const letter = computed(() => props.tier.charAt(0).toUpperCase());
     :aria-label="label"
     :title="label"
   >
-    <img
-      v-if="source"
-      class="tier-thumb"
-      :src="source"
-      alt=""
-      loading="lazy"
-      decoding="async"
-      draggable="false"
-    />
-    <span v-else>{{ letter }}</span>
+    <ArtImage :src="source">
+      <span>{{ letter }}</span>
+    </ArtImage>
   </span>
 </template>

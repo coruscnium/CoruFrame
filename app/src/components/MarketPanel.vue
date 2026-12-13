@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import CurrencyIcon from "./CurrencyIcon.vue";
 import Icon from "./Icon.vue";
+import ArtImage from "./ArtImage.vue";
 import Sparkline from "./Sparkline.vue";
 import {
   clearActive,
@@ -237,14 +238,9 @@ onMounted(async () => {
       <div class="market-focus-top">
         <div class="market-focus-title">
           <span v-if="iconUrl(activeItem.icon)" class="market-item-icon">
-            <img
-              :src="iconUrl(activeItem.icon)!"
-              :alt="activeItem.name"
-              referrerpolicy="no-referrer"
-              loading="lazy"
-              decoding="async"
-              draggable="false"
-            />
+            <ArtImage :src="iconUrl(activeItem.icon)!" :alt="activeItem.name">
+              <Icon name="package" :size="20" />
+            </ArtImage>
           </span>
           <div>
             <div class="eyebrow">Lowest online sell</div>

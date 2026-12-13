@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import Icon from "../components/Icon.vue";
+import ArtImage from "../components/ArtImage.vue";
 import PageHeader from "../components/PageHeader.vue";
 import PageBar from "../components/PageBar.vue";
 import SearchField from "../components/SearchField.vue";
@@ -293,15 +294,13 @@ onMounted(() => {
             :title="option"
             @click="tier = option"
           >
-            <img
+            <ArtImage
               v-if="tierImages[option]"
               class="tier-tab-thumb"
               :src="tierImages[option]!"
-              alt=""
-              referrerpolicy="no-referrer"
-              loading="lazy"
-              decoding="async"
-            />
+            >
+              <WfIcon name="relics" :size="16" />
+            </ArtImage>
             <WfIcon v-else name="relics" :size="16" />
             <span class="tab-label">{{ option }}</span>
           </button>

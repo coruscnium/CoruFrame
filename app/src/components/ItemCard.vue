@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import Icon from "./Icon.vue";
+import ArtImage from "./ArtImage.vue";
 import ItemArt from "./ItemArt.vue";
 import type { IconName } from "../lib/icons";
 import { app, selectItem } from "../stores/app";
@@ -116,15 +117,13 @@ function partIcon(uniqueName: string, name: string): IconName {
           :class="{ missing: ownedOf(part.unique_name, part.count) === 0 }"
           :title="`${part.name}: ${ownedOf(part.unique_name, part.count)} owned (needs ${part.count})`"
         >
-          <img
+          <ArtImage
             v-if="partImage(part)"
             class="part-chip-art"
             :src="partImage(part)!"
-            alt=""
-            loading="lazy"
-            decoding="async"
-            referrerpolicy="no-referrer"
-          />
+          >
+            <Icon :name="partIcon(part.unique_name, part.name)" :size="14" />
+          </ArtImage>
           <Icon v-else :name="partIcon(part.unique_name, part.name)" :size="14" />
           <span>{{ ownedOf(part.unique_name, part.count) }}</span>
         </span>
