@@ -292,6 +292,27 @@ fn tier_of(modifier: &str) -> &'static str {
     }
 }
 
+// Update 45's Tau nodes leave the game as anonymous ids and neither WFCD's
+// solNodes table nor warframestat localizes them. The region alone is enough
+// to place the fissure; the mission type keeps the repeated entries apart.
+fn tau_node(id: &str) -> Option<(&'static str, &'static str)> {
+    Some(match id {
+        "TauNode102" | "TauNode103" => ("Fornax", "Assassination"),
+        "TauNode104" | "TauNode105" => ("Fornax", "Void Cascade"),
+        "TauNode112" | "TauNode113" => ("Fornax", "Mayhem"),
+        "TauNode120" | "TauNode121" => ("Fornax", "Racket"),
+        "TauNode122" | "TauNode123" => ("Fornax", "Spy"),
+        "TauNode124" | "TauNode125" => ("Fornax", "Survival"),
+        "TauNode151" => ("Perita", "Exterminate"),
+        "TauNode152" => ("Perita", "Sandstorm Survival"),
+        "TauNode153" => ("Perita", "Assassination"),
+        "TauNode154" => ("Perita", "Engineer Defense"),
+        "TauNode155" => ("Perita", "Harvest"),
+        "TauNode156" => ("Perita", "Convoy"),
+        _ => return None,
+    })
+}
+
 fn millis_of(value: &serde_json::Value) -> Option<i64> {
     value
         .as_i64()
@@ -318,6 +339,7 @@ fn official_fissures_from(doc_json: &str, nodes_json: &str) -> Result<Vec<Fissur
         if tier.is_empty() {
             continue;
         }
+        let tau = tau_node(&mission.node);
         let node = nodes.get(&mission.node);
         let expiry = mission
             .expiry
@@ -327,13 +349,19 @@ fn official_fissures_from(doc_json: &str, nodes_json: &str) -> Result<Vec<Fissur
             .unwrap_or_default();
         rows.push(FissureDto {
             tier: tier.to_string(),
-            mission_type: node
-                .map(|entry| entry.kind.clone())
-                .filter(|kind| !kind.is_empty())
-                .unwrap_or_else(|| "Mission".to_string()),
-            node: node
-                .map(|entry| entry.value.clone())
-                .unwrap_or_else(|| mission.node.clone()),
+            mission_type: match tau {
+                Some((_, kind)) => kind.to_string(),
+                None => node
+                    .map(|entry| entry.kind.clone())
+                    .filter(|kind| !kind.is_empty())
+                    .unwrap_or_else(|| "Mission".to_string()),
+            },
+            node: match tau {
+                Some((region, _)) => region.to_string(),
+                None => node
+                    .map(|entry| entry.value.clone())
+                    .unwrap_or_else(|| mission.node.clone()),
+            },
             expiry,
             is_hard: mission.hard,
             is_storm: storm,
@@ -352,6 +380,18 @@ fn official_fissures() -> Result<Vec<FissureDto>, String> {
     official_fissures_from(&doc, &nodes)
 }
 
+fn label_fissure(fissure: Fissure) -> FissureDto {
+    let tau = tau_node(&fissure.node);
+    FissureDto {
+        tier: fissure.tier,
+        mission_type: tau.map_or(fissure.mission_type, |(_, kind)| kind.to_string()),
+        node: tau.map_or(fissure.node, |(region, _)| region.to_string()),
+        expiry: fissure.expiry,
+        is_hard: fissure.is_hard,
+        is_storm: fissure.is_storm,
+    }
+}
+
 pub fn load(force: bool) -> Result<WorldstateDto, String> {
     // A cycle that just expired must not be answered from the 60-second cache:
     // that cache would still describe the old state.
@@ -363,18 +403,7 @@ pub fn load(force: bool) -> Result<WorldstateDto, String> {
     let json = fetch::fetch(WORLDSTATE_URL, "worldstate-pc.json", max_age)?;
     let doc: Doc =
         serde_json::from_str(&json).map_err(|error| format!("worldstate json: {error}"))?;
-    let mut fissures: Vec<FissureDto> = doc
-        .fissures
-        .into_iter()
-        .map(|fissure| FissureDto {
-            tier: fissure.tier,
-            mission_type: fissure.mission_type,
-            node: fissure.node,
-            expiry: fissure.expiry,
-            is_hard: fissure.is_hard,
-            is_storm: fissure.is_storm,
-        })
-        .collect();
+    let mut fissures: Vec<FissureDto> = doc.fissures.into_iter().map(label_fissure).collect();
     // Cycles can be projected from a frozen document, fissure windows cannot:
     // read the live official export whenever the community feed is behind.
     let stale = upstream_is_stale(&doc.timestamp);
@@ -523,5 +552,48 @@ mod tests {
         assert_eq!(rows[2].tier, "Meso");
         assert!(rows[2].is_storm);
         assert_eq!(rows[2].mission_type, "Skirmish");
+    }
+
+    #[test]
+    fn labels_tau_nodes_by_region_and_type() {
+        let doc = r#"{"ActiveMissions":[
+          {"Node":"TauNode104","MissionType":"MT_VOID_CASCADE","Modifier":"VoidT6"},
+          {"Node":"TauNode155","MissionType":"MT_DEFENSE","Modifier":"VoidT6","Hard":true},
+          {"Node":"TauNode156","MissionType":"MT_CONVOY_DEFENSE","Modifier":"VoidT6"}
+        ],"VoidStorms":[]}"#;
+        let rows = official_fissures_from(doc, "{}").unwrap();
+        assert_eq!(rows[0].node, "Fornax");
+        assert_eq!(rows[0].mission_type, "Void Cascade");
+        assert_eq!(rows[0].tier, "Omnia");
+        assert_eq!(rows[1].node, "Perita");
+        assert_eq!(rows[1].mission_type, "Harvest");
+        assert_eq!(rows[2].node, "Perita");
+        assert_eq!(rows[2].mission_type, "Convoy");
+    }
+
+    #[test]
+    fn labels_community_tau_fissures() {
+        let tau = label_fissure(Fissure {
+            tier: "Omnia".to_string(),
+            mission_type: "Convoy_defense".to_string(),
+            node: "TauNode156".to_string(),
+            expiry: String::new(),
+            is_hard: false,
+            is_storm: false,
+        });
+        assert_eq!(tau.tier, "Omnia");
+        assert_eq!(tau.node, "Perita");
+        assert_eq!(tau.mission_type, "Convoy");
+
+        let plain = label_fissure(Fissure {
+            tier: "Neo".to_string(),
+            mission_type: "Mobile Defense".to_string(),
+            node: "Larissa (Neptune)".to_string(),
+            expiry: String::new(),
+            is_hard: false,
+            is_storm: false,
+        });
+        assert_eq!(plain.node, "Larissa (Neptune)");
+        assert_eq!(plain.mission_type, "Mobile Defense");
     }
 }
