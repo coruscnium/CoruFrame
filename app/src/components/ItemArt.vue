@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref, watch } from "vue";
 import Icon from "./Icon.vue";
 import { kindIcon } from "../lib/equipment";
+import { useImageRetry } from "../lib/useImageRetry";
 
 defineOptions({ inheritAttrs: false });
 
@@ -40,6 +41,7 @@ const source = computed(() => {
   if (!retried.value) return base;
   return `${base}${base.includes("?") ? "&" : "?"}retry=1`;
 });
+const { setRef, rearm } = useImageRetry(onError);
 
 watch(sources, () => {
   index.value = 0;
@@ -56,6 +58,7 @@ function onError() {
     index.value += 1;
     retried.value = false;
   }
+  rearm();
 }
 
 function retryWhenOnline() {
@@ -64,6 +67,7 @@ function retryWhenOnline() {
 }
 
 watch(source, (current) => {
+  rearm();
   if (sources.value.length && !current) window.addEventListener("online", retryWhenOnline);
   else window.removeEventListener("online", retryWhenOnline);
 });
@@ -74,6 +78,7 @@ onUnmounted(() => window.removeEventListener("online", retryWhenOnline));
 <template>
   <img
     v-if="source"
+    :ref="setRef"
     v-bind="$attrs"
     :src="source"
     :alt="alt"
@@ -81,7 +86,6 @@ onUnmounted(() => window.removeEventListener("online", retryWhenOnline));
     decoding="async"
     draggable="false"
     referrerpolicy="no-referrer"
-    @error="onError"
   />
   <Icon
     v-else

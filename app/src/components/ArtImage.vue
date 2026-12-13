@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue";
+import { useImageRetry } from "../lib/useImageRetry";
 
 defineOptions({ inheritAttrs: false });
 
@@ -10,6 +11,7 @@ const props = withDefaults(
 
 const attempt = ref(0);
 const failed = ref(false);
+const { setRef, rearm } = useImageRetry(onError);
 
 watch(
   () => props.src,
@@ -27,9 +29,12 @@ const source = computed(() => {
   return `${props.src}${props.src.includes("?") ? "&" : "?"}retry=${attempt.value}`;
 });
 
+watch(source, rearm);
+
 function onError() {
   if (attempt.value === 0 && (props.src ?? "").startsWith("http")) {
     attempt.value = 1;
+    rearm();
   } else {
     failed.value = true;
   }
@@ -53,6 +58,7 @@ onUnmounted(() => window.removeEventListener("online", retryWhenOnline));
 <template>
   <img
     v-if="source && !failed"
+    :ref="setRef"
     v-bind="$attrs"
     :src="source"
     :alt="alt"
@@ -60,7 +66,6 @@ onUnmounted(() => window.removeEventListener("online", retryWhenOnline));
     loading="lazy"
     decoding="async"
     draggable="false"
-    @error="onError"
   />
   <slot v-else />
 </template>
