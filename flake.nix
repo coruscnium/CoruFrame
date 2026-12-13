@@ -84,7 +84,7 @@
 
         cargoRoot = "app/src-tauri";
         buildAndTestSubdir = "app/src-tauri";
-        cargoHash = "sha256-D4jHg6fHIcozMC+r9bjubylFc/XccB1mjUDZkxq/2pA=";
+        cargoHash = "sha256-1/l96JfZGvf5tDrPFNBgy6iIRkOA6xrx2NJSv3OEhmc=";
         doCheck = false;
 
         nativeBuildInputs = with pkgs; [

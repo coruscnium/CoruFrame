@@ -2,6 +2,25 @@
 
 Notable changes per release. Versions follow the git tag (`vX.Y.Z`); the tag and all four manifests must agree, which `scripts/version-check.mjs` enforces.
 
+## 1.0.4 (2026-12-13)
+
+### Added
+
+- Update 45's Tau fissures are named by region (`Fornax`, `Perita`) and their real mission type (`Void Cascade`, `Convoy`, `Harvest`) from both the community feed and the official fallback.
+
+### Changed
+
+- Relic planner rewards queue their prices ahead of the inventory warm, so the planner fills in without waiting for the full sweep.
+- Warframe icons always use the item DB render, so every frame in the mastery and collection grids has the same crop.
+- Item art that fails or is silently dropped by WebKitGTK now retries once with a cache-busted URL from the visible tile, then falls back to the kind icon or relic tier letter instead of leaving a blank slot.
+
+### Fixed
+
+- A reward with no online seller is marked `!?` and counts as 0p in the average instead of waiting as unpriced.
+- Veiled riven stacks count from `Raw*RandomMod`, so revealed rivens are no longer credited to the veiled listing.
+- Fissure rows keep unique keys when Tau nodes share a region, so two same-type Omnias no longer collide.
+- The CLI and app link against the system sqlite on the pinned toolchain instead of failing the build.
+
 ## 1.0.3 (2026-11-05)
 
 ### Added
