@@ -19,14 +19,17 @@ const props = withDefaults(
 
 const sources = computed(() => {
   // The item DB ships a generic placeholder for mods and arcanes; the market
-  // thumb is the real art when it exists. Warframes use it too: the WFCD
-  // renders are busts cropped at the helmet, the market renders are whole.
+  // thumb is the real art when it exists. Warframes stay on the item DB render
+  // alone: the market set art is a different crop, and mixing the two makes the
+  // same icon grid inconsistent.
   const marketFirst =
-    props.marketFirst ||
-    ["mod", "upgrade", "arcane", "warframe"].includes(props.kind ?? "");
-  const chain = marketFirst
-    ? [props.marketIcon, props.image]
-    : [props.image, props.marketIcon];
+    props.marketFirst || ["mod", "upgrade", "arcane"].includes(props.kind ?? "");
+  const chain =
+    props.kind === "warframe"
+      ? [props.image]
+      : marketFirst
+        ? [props.marketIcon, props.image]
+        : [props.image, props.marketIcon];
   return chain.filter((value): value is string => Boolean(value));
 });
 const index = ref(0);
