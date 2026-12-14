@@ -11,6 +11,10 @@
       lib = pkgs.lib;
       version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.version;
 
+      # The `all` traineddata pack is ~1 GiB and ~420 MiB compressed in the
+      # AppImage. The game UI is English, so ship only `eng`.
+      tesseract = pkgs.tesseract.override { enableLanguages = [ "eng" ]; };
+
       cli = pkgs.rustPlatform.buildRustPackage {
         pname = "coruframe";
         inherit version;
@@ -52,7 +56,7 @@
         # PATH so `ocr-eval` and the HUD work without a second Nix install.
         postFixup = ''
           wrapProgram $out/bin/coruframe \
-            --prefix PATH : ${lib.makeBinPath [ pkgs.tesseract ]}
+            --prefix PATH : ${lib.makeBinPath [ tesseract ]}
         '';
         meta = {
           description = "Relic-reward HUD, inventory ledger and market tooling for Warframe";
@@ -128,7 +132,7 @@
 
         postFixup = ''
           wrapProgram $out/bin/coruframe-app \
-            --prefix PATH : ${lib.makeBinPath [ cli pkgs.tesseract ]}
+            --prefix PATH : ${lib.makeBinPath [ cli tesseract ]}
         '';
 
         meta = {

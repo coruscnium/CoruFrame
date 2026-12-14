@@ -19,3 +19,10 @@ rusqlite = { version = "0.40", features = ["bundled"] }
 # takes ~16 s for one frame, which does not fit the 20 s reward window.
 [profile.dev]
 opt-level = 2
+
+# The release binary is what ships. LTO and one codegen unit trade build time
+# for a smaller binary; `strip` covers plain `cargo build --release`.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
